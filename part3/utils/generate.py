@@ -10,7 +10,7 @@ from transformers import AutoTokenizer, AutoModelForCausalLM, set_seed
 from peft import PeftModel
 from tqdm import tqdm
 
-from prompts import (build_instruction, format_demos, invalid_rate,
+from prompts import (answer_token, build_instruction, format_demos, invalid_rate,
                      parse_generated_string as _parse)
 
 class Generation:
@@ -76,17 +76,12 @@ class Generation:
             {"role": "system", "content": instruction},
             {"role": "user", "content": f"Input: {question}\nAnswer:"},
         ]
-        t = self.tokenizer.apply_chat_template(
-            messages, add_generation_prompt=True, tokenize=True
+        # Render to text, then tokenize: the return type of apply_chat_template(tokenize=True)
+        # differs across transformers versions (list / tensor / BatchEncoding).
+        text = self.tokenizer.apply_chat_template(
+            messages, add_generation_prompt=True, tokenize=False
         )
-        if isinstance(t, torch.Tensor):
-            t = t.tolist()
-        if isinstance(t, dict):
-            t = t["input_ids"]
-        # apply_chat_template may return a nested batch of size 1
-        if len(t) > 0 and isinstance(t[0], list):
-            t = t[0]
-        return t
+        return self.tokenizer(text, add_special_tokens=False)["input_ids"]
 
     def _inputs(self, question: str, instruction: str) -> torch.Tensor:
         return torch.tensor([self._prompt_ids(question, instruction)], device=self.device)
@@ -117,6 +112,14 @@ class Generation:
             generated_tokens, skip_special_tokens=True
         )
         return generated_tokens, generated_strings
+
+    def score_batch(self, questions: list, instruction: str, cand_ids: list):
+        """Log-probs of the candidate first-answer tokens at the next position (one forward pass)."""
+        input_ids, attention_mask = self._batch_inputs(questions, instruction)
+        with torch.inference_mode():
+            logits = self.model(input_ids=input_ids, attention_mask=attention_mask).logits[:, -1, :]
+        logp = torch.log_softmax(logits.float(), dim=-1)
+        return logp[:, cand_ids].cpu()
 
     def generate_greedy(self, question: str, instruction: str):
         generated_tokens, generated_strings = self.generate_greedy_batch(
@@ -187,9 +190,9 @@ class Generation:
             grouped.append(generated_strings[start : start + num_return_sequences])
         return generated_tokens, grouped
 
-def parse_generated_string(generated_string: str, order=("negative", "positive")) -> int:
+def parse_generated_string(generated_string: str, order=("negative", "positive"), framing="letter") -> int:
     """Binary parser (0 negative / 1 positive / -1 invalid). See prompts.py."""
-    return _parse(generated_string, order)
+    return _parse(generated_string, order, framing)
 
 
 def sample_demos(train, k_per_class: int, rng: random.Random):
@@ -208,6 +211,11 @@ if __name__ == "__main__":
     ap.add_argument("--cv_run", type=int, default=0, help="index into pickle list = which CV seed (0,3,5)")
     ap.add_argument("--instruction_type", type=str, default="0-shot", choices=["0-shot", "few-shot"])
     ap.add_argument("--instruction_id", type=int, default=0, help="wording variant, see prompts.INSTRUCTIONS")
+    ap.add_argument("--score", type=str, default="generate", choices=["generate", "logits"],
+                    help="logits: compare P(answer token) for the two labels in one forward pass "
+                         "(no invalid outputs, gives confidence); generate: decode and parse")
+    ap.add_argument("--framing", type=str, default="letter", choices=["letter", "word"],
+                    help="answer with a letter (A/B) or the label word (negative/positive)")
     ap.add_argument("--label_order", type=str, default="negative,positive",
                     help="which label gets letter A first; 'positive,negative' = permutation stress test")
     ap.add_argument("--device", type=str, default="cuda")
@@ -230,7 +238,7 @@ if __name__ == "__main__":
 
     rng = random.Random(args.seed)
     order = tuple(args.label_order.split(","))
-    base_instruction = build_instruction(args.instruction_id, order)
+    base_instruction = build_instruction(args.instruction_id, order, args.framing)
 
     with open(args.input_path, "rb") as f:
         data_in = pickle.load(f)
@@ -246,7 +254,7 @@ if __name__ == "__main__":
         if args.instruction_type == "0-shot":
             return base_instruction
         demos = sample_demos(train, args.num_examples_per_class, rng)
-        return base_instruction + "\n" + format_demos(demos, order)
+        return base_instruction + "\n" + format_demos(demos, order, args.framing)
 
     def resolve_adapter_path(fold):
         if "ft-lora" not in args.model_name:
@@ -285,7 +293,8 @@ if __name__ == "__main__":
             outs = decode(gen, [s for s, _ in batch], instruction)
             for off, ((sentence, label), out) in enumerate(zip(batch, outs)):
                 res[start + off] = {"sentence": sentence, "generated_string": out,
-                                    "predicted_label": parse_generated_string(out, order), "label": label}
+                                    "predicted_label": parse_generated_string(out, order, args.framing),
+                                    "label": label}
         # Retry invalid outputs with sampling (kept from the tutorial); first-pass rate is logged
         first_invalid = invalid_rate([r["predicted_label"] for r in res.values()])
         for t in range(3):
@@ -298,7 +307,7 @@ if __name__ == "__main__":
                                                   seed=args.seed + t)[1]
                 for i, out in zip(idx, outs):
                     res[i]["generated_string"] = out
-                    res[i]["predicted_label"] = parse_generated_string(out, order)
+                    res[i]["predicted_label"] = parse_generated_string(out, order, args.framing)
         final_invalid = invalid_rate([r["predicted_label"] for r in res.values()])
         acc = sum(r["predicted_label"] == r["label"] for r in res.values()) / n
         stats = {"name": name, "n": n, "accuracy": acc, "invalid_first_pass": first_invalid,
@@ -311,6 +320,52 @@ if __name__ == "__main__":
             json.dump({str(k): v for k, v in res.items()}, f, indent=4)
         with open(os.path.join(args.output_path, f"{tag}.stats.json"), "w") as f:
             json.dump({**stats, "args": vars(args)}, f, indent=4)
+
+    def score_predictions(gen, data, name, instruction):
+        """Logit scoring: log_odds = log P(positive token) - log P(negative token) at the answer position.
+
+        Saves per-review log_odds / p_positive. Reports accuracy at threshold 0 (what the model
+        says), at the median log-odds (label-free calibration that removes the prior bias), and
+        AUROC (threshold-free: does the model separate the classes at all?).
+        """
+        import numpy as np
+        from sklearn.metrics import roc_auc_score
+        data = list(data)
+        if args.subsample is not None:
+            data = random.Random(1234).sample(data, min(args.subsample, len(data)))
+        first_tok = {l: gen.tokenizer(answer_token(l, order, args.framing), add_special_tokens=False)["input_ids"][0]
+                     for l in (0, 1)}
+        assert first_tok[0] != first_tok[1], f"answer tokens share a first token: {first_tok}"
+        cand = [first_tok[0], first_tok[1]]
+        gen.n_truncated = gen.n_seen = 0
+        t0 = time.time()
+        lo = []
+        for start in tqdm(range(0, len(data), args.batch_size), desc=f"{name} (logits)"):
+            batch = data[start:start + args.batch_size]
+            lp = gen.score_batch([s for s, _ in batch], instruction, cand)
+            lo += (lp[:, 1] - lp[:, 0]).tolist()
+        lo = np.array(lo)
+        gold = np.array([l for _, l in data])
+        acc = float(((lo > 0).astype(int) == gold).mean())
+        acc_med = float(((lo > np.median(lo)).astype(int) == gold).mean())
+        auc = float(roc_auc_score(gold, lo))
+        res = {str(i): {"sentence": s, "generated_string": "", "predicted_label": int(v > 0), "label": l,
+                        "log_odds": float(v), "p_positive": float(1 / (1 + np.exp(-v)))}
+               for i, ((s, l), v) in enumerate(zip(data, lo))}
+        stats = {"name": name, "n": len(data), "accuracy": acc, "accuracy_median_threshold": acc_med,
+                 "auroc": auc, "frac_pred_positive": float((lo > 0).mean()), "invalid_first_pass": 0.0,
+                 "invalid_final": 0.0, "truncated": gen.n_truncated, "seen": gen.n_seen,
+                 "gpu_minutes": (time.time() - t0) / 60,
+                 "peak_mem_gb": torch.cuda.max_memory_allocated() / 1e9 if torch.cuda.is_available() else 0.0}
+        print(json.dumps(stats))
+        tag = f"{args.model_name}_{args.instruction_type}_{name}_logits"
+        with open(os.path.join(args.output_path, f"{tag}.json"), "w") as f:
+            json.dump(res, f, indent=4)
+        with open(os.path.join(args.output_path, f"{tag}.stats.json"), "w") as f:
+            json.dump({**stats, "args": vars(args)}, f, indent=4)
+
+    if args.score == "logits":
+        generate_predictions = score_predictions  # same call sites, different scorer
 
     if robustness:
         # Model-free datasets (OOD, paraphrase, stress): list of (text, label); named after the file

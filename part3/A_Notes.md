@@ -54,7 +54,27 @@ Add one entry per session: what was done, what was decided and why, numbers, cav
 - Not yet verified: any model run. `generate.py` has only been compile-checked.
 - Chose Yelp polarity as OOD and built it with `part3/utils/build_ood.py` -> `part3/data/robustness/yelp.pkl` (2,000 reviews, 1,000 positive, median 100 words, max 910).
 - Chose the contrast stress test and built it with `part3/utils/build_stress.py` -> `part3/data/robustness/stress_{contrast,neutral}_k{0..3}.pkl` (same 2,000 reviews, same order in every file).
+- Snellius state at end of day: `part3/` rsynced to `~/nlp1-student/part3` (scur0097); pip install into `.venv` was running (torch pulled CUDA 13 wheels, GPU not yet tested); model not yet cached; job 29749174 was queued and will fail until that is fixed (`scancel 29749174` first).
+- Tomorrow, in order: (1) finish install, `srun` GPU check, reinstall torch with cu124 if False; (2) `huggingface-cli download Qwen/Qwen2.5-0.5B-Instruct`; (3) `sbatch part3/job_A_pilot.sh`; (4) read `part3/logs/` and `part3/predictions/pilot/*.stats.json`; (5) decide a remote to push the branch to (origin denies yungshekwes; colleague = stuciaga) and whether to force-push the reworded main.
 - Next: fold-0 pilot (`--subsample 500`), check invalid rate and 0-shot accuracy; choose OOD dataset and stress test.
+
+### 2026-11-28
+- Fixed a `transformers` incompatibility in `_prompt_ids` (render chat template to text, then tokenize). First pilot job (29790759) then ran in 4m42s on one A100.
+- **Pilot result (qwen-0.5b-instruct, letter framing, fold 0, 500 reviews):** 0-shot acc 0.488, 1-shot per class 0.662, invalid rate 0% for both. Yelp 0-shot 0.514, contrast and neutral stress sets 0.50-0.52, i.e. chance (contrast vs neutral shows nothing because of the floor effect).
+- **Cause: letter bias, not parsing.** 0-shot: 489/500 predictions positive (outputs "B"/"(B)"). 1-shot: 418/500 predicted negative, so the bias flips with the demos. The invalid-rate guard cannot catch this; always check the prediction distribution too.
+- Truncation: about 12% of reviews exceed 512 tokens (57/500 on the pilot, 240/2000 on the stress base). Truncation keeps the start; verdicts often come at the end. TODO(blog): report, maybe test a larger limit.
+- Added `--framing word` (answer with "positive"/"negative") and `part3/job_A_sweep.sh` (framing x instruction id 0-3 x k in {0,1,2,4} per class, fold 0, 500 reviews, writes a summary table). Not yet run.
+- Idea for later (also feeds P's mitigation): score the two answer tokens' logits instead of generating, which removes invalid outputs and gives a confidence plus a way to calibrate away the letter prior.
+- **Manual check of the contrast stress test (k=2, 10 negative + 10 positive reviews, seed 1).** Claude's skim: 18/20 read naturally, with the original verdict clearly after "However". Two reviews have murky labels in the original IMDB text (sample #4 = test review #1647: "worth seeing... respect the point"; sample #8 = review #243: sarcastic list with no explicit verdict). That is existing label noise, not caused by the perturbation. TODO(A): skim the 20 yourself before the blog says "label-preserving" (re-print with `python3 /Users/akumar/.claude/jobs/4caf69d9/tmp/show_stress.py` from the repo root, or ask Claude). Blog wording: "we checked 20 samples by hand; the perturbation preserved the label in all cases where the original label was itself clear".
+- **Logit scoring (`--score logits`, new).** One forward pass; log-odds = log P(positive token) - log P(negative token) at the answer position. Needs no parsing, so the invalid rate is 0 by construction. Saves `log_odds` / `p_positive` per review and reports: `accuracy` (threshold 0), `accuracy_median_threshold` (label-free calibration that removes the letter/prior bias), `auroc` (threshold-free: does the model separate the classes at all?), `frac_pred_positive`. Local CPU check, word framing, 0-shot, 16 reviews: acc 0.81, AUROC 0.95, 62% predicted positive. Tiny sample, so only evidence that the code works and the signal is there. Gives Park a confidence signal for abstention. Outputs are named `..._logits.json` so they do not overwrite generate runs.
+- **Sweep result (job 29798472, fold 0, 500 reviews, greedy, qwen-0.5b-instruct; 11m28s).** Framing x wording id 0-3 x demos per class k in {0,1,2,4}. n=500 so about ±2.5 points; one fold.
+  - Letter framing is unstable: 0-shot `%pos` ranges 0.98 to 0.02 by wording, demos flip the bias (`letter_id0`: 0.16 / 0.83 / 0.42 positive for k=1/2/4), acc 0.49-0.86 (best 0.862, `letter_id1_k2`).
+  - Word framing is stable: 0-shot `%pos` 0.37-0.53. Wordings 0, 1, 3 at k0: 0.910 / 0.908 / 0.906 (tie); wording 2: 0.860. Roughly equal to the Part 2 LSTM (0.904 test).
+  - Demos do not help word framing (`word_id0`: 0.910 / 0.886 / 0.908 / 0.912 for k=0/1/2/4) and cost about 6x GPU time at k=4 (0.44 vs 0.07 min per 500). One collapse: `word_id2_k4` = 0.58 with 7% positive (TODO(blog): example of prompt sensitivity).
+  - Caveat: picking the best of 32 noisy rows on the same 500 reviews overstates it (winner's curse), so confirm on the full folds.
+- **Frozen config:** word framing, wording id 0, 0-shot (tied best; simplest; few-shot costs more without helping). 0-shot greedy is deterministic, so seeds add nothing and one pass over `cv_run 0` covers all 24,902 reviews once. `part3/job_A_final.sh` runs ID folds, IMDB test, Yelp and stress sets with generate and logits. Not yet run.
+- Still needed for workplan 4: a best few-shot comparison point (e.g. word id 1, k=4 per class, seeds 0/3/5), the second model family, and P1/P2 on Yelp/stress.
+- Next (old): run the sweep, pick the best config, then re-run Yelp and the stress sets with it (0-shot letter results are not usable).
 
 ## Open questions
 
@@ -66,7 +86,33 @@ Add one entry per session: what was done, what was decided and why, numbers, cav
 
 ## Results
 
-_Nothing yet. Add tables here as `model | setting | fold | acc | CI | invalid | minutes`._
+### Prompting, frozen config (job 29798762, 19m46s): qwen-0.5b-instruct, word framing, wording 0, 0-shot, greedy
+
+| Setting | n | Accuracy (generate) | Accuracy (logits) | AUROC | Truncated |
+|---|---|---|---|---|---|
+| IMDB CV fold 0-4 | 4981/4981/4980/4980/4980 | 0.912 / 0.919 / 0.912 / 0.914 / 0.917 (mean 0.915) | 0.912 / 0.917 / 0.911 / 0.915 / 0.914 | 0.968-0.970 | 597-659 per fold |
+| **IMDB test** | 24,678 | **0.918** (95% CI about ±0.35) | 0.918 | 0.972 | 2,902 (11.8%) |
+| Yelp (OOD) | 2,000 | **0.952** | 0.952 | 0.986 | 75 (3.8%) |
+| Contrast k=0 / 1 / 2 / 3 | 2,000 | 0.917 / 0.913 / 0.881 / 0.859 | 0.917 / 0.912 / 0.882 / 0.855 | 0.969 / 0.972 / 0.958 / 0.943 | 240-273 |
+| Neutral control k=0 / 1 / 2 / 3 | 2,000 | 0.917 / 0.908 / 0.911 / 0.911 | 0.917 / 0.908 / 0.912 / 0.911 | 0.969 each | 240-271 |
+
+Reading:
+- Beats the Part 2 systems on IMDB test (LSTM 0.904, embed-and-pool 0.885) by about 1.4 points over the LSTM, roughly at the 1-point ROPE. Paired bootstrap done, see below: better than the LSTM by a small margin (+1.4 points), not a tie.
+- CV (0.915) and test (0.918) agree: a 0-shot model has no training, so no CV optimism (Part 2 saw CV overstate embed-and-pool by 1.3 points). Test is the cleaner headline.
+- Yelp is higher than IMDB, so the "drop from IMDB" is negative (-3.4 points). Not a like-for-like difficulty: Yelp polarity keeps only 1-2 and 4-5 stars (clearer labels) and the reviews are shorter (3.8% truncated vs 11.8%). TODO(blog): say this plainly and do not claim "LLMs generalise better" from it alone. Still missing: P1/P2 on Yelp for the comparison.
+- Contrast hurts, dose-dependent: -0.4 / -3.6 / -5.8 points at k=1/2/3 (n=2,000 so about ±1.2 points: k=2,3 clearly real, k=1 not). The neutral control stays flat, so it is the contrast and not longer input. AUROC falls too (0.972 to 0.943), so the ranking degrades, not just the threshold; median-threshold calibration recovers only about 1 point at k=3. `%pos` drifts from 0.50 to 0.45.
+- Generate and logits agree within 0.5 points, so the parser and prompt are sound; logits add a confidence score (for P's abstention).
+- Local analysis (`part3/utils/analyze_final.py`, generate predictions):
+  - Truncation (512 tokens): IMDB test accuracy 0.924 on untruncated (n=21,776) vs 0.879 on truncated (n=2,902). By length bucket it is flat at 0.920-0.925 up to 512 tokens, then 0.882 (512-768) and 0.873 (>768). Consistent with losing the verdict at the end of long reviews, but long reviews may also just be harder, so not separable here. Upper bound on the overall cost is about 0.5 points. Optional test: head+tail truncation or a larger limit. Yelp: 0.953 vs 0.920 (n=75).
+  - Contrast vs k=0 on the same 2,000 reviews (paired bootstrap, 95% CI): k=1 -0.4 [-1.1, +0.4] (not significant); k=2 -3.5 [-4.5, -2.6]; k=3 -5.8 [-7.0, -4.6]. Neutral control: -0.9 [-1.5, -0.3], -0.5 [-1.2, +0.1], -0.6 [-1.3, +0.1], so length costs at most about a point.
+  - Per class under contrast: negative reviews 0.915 to 0.906 (k=0 to 3), positive reviews 0.919 to 0.812. Positive reviews (given negative-sounding concessions) are fooled far more. TODO(blog) caveat: confounded with the templates, since the negative concessions ("awful", "terrible", "a waste of time") may be stronger than the positive ones ("charming", "sharp"); do not claim the model is more swayed by negativity.
+- **Paired comparison with Part 2 (`part3/utils/compare_p2.py`; files from `~/nlp1-student/part2/results/imdb/` on Snellius, copied to `part3/predictions/p2/`).** IMDB test, 24,678 reviews, LLM 0-shot 0.9184. P2 accuracies reproduce the workplan (embed-and-pool 0.8852, LSTM 0.9040). Paired bootstrap (1,000 resamples, ROPE +-1 point) of the LLM against each of the 30 P2 models:
+  - vs embed-and-pool: +3.33 points (range +2.97 to +4.39), CI excludes 0 in 15/15, P(better by >1 pt) = 1.00.
+  - vs LSTM: +1.44 points (range +1.11 to +2.31), CI excludes 0 in 15/15; mean P(LLM better by >1 pt) = 0.92, P(tie) = 0.08, P(LSTM better by >1 pt) = 0.00. Per seed-run: +1.40 / +1.63 / +1.29. The weakest pairing (+1.11) is only just outside the ROPE, so describe it as better by a small margin, not a landslide.
+  - Bootstrap resamples reviews (test-set noise); P2 training variance is covered by comparing against all 15 models per family; the LLM has no training seed.
+  - Error overlap: 38% of LLM errors are also majority errors of each P2 family; correlation of LLM-wrong with family wrong-rate 0.29 (embed-and-pool) and 0.35 (LSTM). So the LLM errs differently (part shared label noise); ensembling is a possible extra, not a workplan item.
+  - By length: LLM leads at <=512 tokens (0.921-0.925 vs LSTM 0.899-0.908) but trails on >512 tokens (0.873 vs LSTM 0.902, n=2,451), consistent with the truncation effect. Natural contrast words hurt all three about equally (0 contrast words vs >1: LLM 0.935 to 0.907, LSTM 0.923 to 0.893, embed-and-pool 0.910 to 0.870), so no clear LLM robustness edge on natural contrast; only the synthetic stress test shows its weakness.
+- TODO: few-shot comparison point; second model family; P1/P2 on Yelp and stress (needs their models; none of those 30 models' predictions cover Yelp/stress).
 
 ## Blog / slides snippets
 
