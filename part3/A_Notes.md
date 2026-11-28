@@ -112,7 +112,22 @@ Reading:
   - Bootstrap resamples reviews (test-set noise); P2 training variance is covered by comparing against all 15 models per family; the LLM has no training seed.
   - Error overlap: 38% of LLM errors are also majority errors of each P2 family; correlation of LLM-wrong with family wrong-rate 0.29 (embed-and-pool) and 0.35 (LSTM). So the LLM errs differently (part shared label noise); ensembling is a possible extra, not a workplan item.
   - By length: LLM leads at <=512 tokens (0.921-0.925 vs LSTM 0.899-0.908) but trails on >512 tokens (0.873 vs LSTM 0.902, n=2,451), consistent with the truncation effect. Natural contrast words hurt all three about equally (0 contrast words vs >1: LLM 0.935 to 0.907, LSTM 0.923 to 0.893, embed-and-pool 0.910 to 0.870), so no clear LLM robustness edge on natural contrast; only the synthetic stress test shows its weakness.
-- TODO: few-shot comparison point; second model family; P1/P2 on Yelp and stress (needs their models; none of those 30 models' predictions cover Yelp/stress).
+- **P2 models on Yelp and stress (job 29799697, `part3/utils/predict_p2.py` + `part3/job_A_p2.sh`; 30 models, same 2,000 reviews as the LLM).** Mean accuracy over the 15 models per family (CSV per dataset in `part3/predictions/p2/p2_*.csv`):
+
+  | | embed-and-pool | LSTM | Qwen 0-shot |
+  |---|---|---|---|
+  | IMDB test | 0.885 | 0.904 | 0.918 |
+  | Yelp (OOD) | 0.843 | 0.851 | 0.952 |
+  | Contrast k=0 / 1 / 2 / 3 | 0.882 / 0.794 / 0.688 / 0.586 | 0.905 / 0.812 / 0.723 / 0.634 | 0.917 / 0.913 / 0.881 / 0.859 |
+  | Neutral control k=0 / 1 / 2 / 3 | 0.882 / 0.880 / 0.882 / 0.878 | 0.905 / 0.902 / 0.902 / 0.901 | 0.917 / 0.908 / 0.911 / 0.911 |
+
+  - OOD: P2 models lose 4.2 (embed-and-pool) and 5.3 (LSTM) points from IMDB to Yelp; the LLM gains 3.4, a gap of about 10 points over P2 on the same reviews. The Yelp-easier caveat (clear 1-2 vs 4-5 star labels, shorter reviews) applies to all three systems equally, so the comparison between them is fair even though the absolute drop is not.
+  - Contrast k=0 to k=3: embed-and-pool -29.6 points, LSTM -27.1, LLM -5.8. Neutral control costs P2 under half a point, so it is the contrast, not length.
+  - Caveat (TODO(blog)): the stress set is dense in strong sentiment words by design, which is exactly what lexical-averaging models are weak at, so it likely overstates the damage of natural contrast. Natural contrast words hurt all three systems about equally (see the feature-bucket analysis above). Call it the "synthetic contrast attack", not "contrast".
+  - Table with CIs: `part3/results/robustness_table.csv`; figure: `part3/figures/robustness.png` (both from `part3/utils/robustness_report.py`). Qwen = 95% bootstrap CI; P2 = mean of 15 models with min-max across them; `diff` = Qwen minus the family-average correctness, paired bootstrap 95% CI.
+  - Paired Qwen minus P2 (accuracy points, 95% CI): Yelp +10.9 [9.3, 12.3] vs embed-and-pool, +10.1 [8.7, 11.4] vs LSTM. Contrast k=3: +27.4 [25.2, 29.5] and +22.5 [20.4, 24.5]. k=1: +12.0 and +10.2. Neutral control: +2.8 to +3.5 (embed-and-pool) and +0.6 to +1.2 (LSTM), i.e. the same gap as on clean IMDB, so the contrast gaps are the attack, not length. All Yelp and contrast gaps are far outside the 1-point ROPE.
+  - Figure notes: palette is the dataviz default categorical slots 1-3 (blue, orange, aqua). The palette validator could not be run (no `node` here); the skill documents slots 1-3 as passing all-pairs checks in light mode. Orange and aqua are under 3:1 on white, so the figure carries a legend, direct labels and this table as the text view. TODO(blog): check the figure in greyscale or a CVD simulator before it goes in the post.
+- TODO: few-shot comparison point; second model family.
 
 ## Blog / slides snippets
 
