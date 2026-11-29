@@ -195,12 +195,15 @@ def parse_generated_string(generated_string: str, order=("negative", "positive")
     return _parse(generated_string, order, framing)
 
 
-def sample_demos(train, k_per_class: int, rng: random.Random):
-    """k balanced demos per class, shuffled (demo choice/order ablation uses --seed)."""
-    demos = []
-    for label in (0, 1):
-        pool = [x for x in train if x[1] == label]
-        demos += rng.sample(pool, k_per_class)
+def sample_demos(train, k_per_class: int, rng: random.Random, order: str = "shuffled"):
+    """k balanced demos per class. order="shuffled": classes interleaved randomly;
+    order="grouped": all demos of one class, then all of the other (which class goes last is
+    random). Which reviews are drawn and their order both depend on --seed."""
+    by_class = {label: rng.sample([x for x in train if x[1] == label], k_per_class) for label in (0, 1)}
+    if order == "grouped":
+        first = rng.choice((0, 1))
+        return by_class[first] + by_class[1 - first]
+    demos = by_class[0] + by_class[1]
     rng.shuffle(demos)
     return demos
 
@@ -229,6 +232,8 @@ if __name__ == "__main__":
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--adapter_path", type=str, default=None)
     ap.add_argument("--num_examples_per_class", type=int, default=1)
+    ap.add_argument("--demo_order", type=str, default="shuffled", choices=["shuffled", "grouped"],
+                    help="few-shot demo order: classes interleaved or grouped by class")
     ap.add_argument("--batch_size", type=int, default=16)
     ap.add_argument("--temperature", type=float, default=0.0, help="0 = greedy; >0 = sampling")
     ap.add_argument("--top_p", type=float, default=1.0)
@@ -253,7 +258,7 @@ if __name__ == "__main__":
     def make_instruction(train):
         if args.instruction_type == "0-shot":
             return base_instruction
-        demos = sample_demos(train, args.num_examples_per_class, rng)
+        demos = sample_demos(train, args.num_examples_per_class, rng, args.demo_order)
         return base_instruction + "\n" + format_demos(demos, order, args.framing)
 
     def resolve_adapter_path(fold):

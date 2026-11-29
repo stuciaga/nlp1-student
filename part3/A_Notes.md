@@ -10,10 +10,19 @@ Add one entry per session: what was done, what was decided and why, numbers, cav
 | Setup: folds rebuild | Done, ran 2026-11-27 |
 | Setup: binary prompt + parser | Done, unit-tested; not yet run on a model |
 | Setup: metrics helper | Done, unit-tested |
-| Prompting track (§2) | Not started |
-| OOD dataset (§5) | Dataset built (Yelp polarity, 2,000 reviews); no system run on it yet |
-| Own stress test (§5) | Contrast test datasets built (k=0..3 plus neutral control); no system run on them yet |
-| Merged comparison table (§4) | Not started |
+| Prompting track (§2) | Partly done: wording and demo-count ablations (fold 0, one seed), frozen 0-shot config run on all folds + test. Missing: demo seeds, sampling, second model family, per-ablation plots |
+| OOD dataset (§5) | Done for LLM and P2 models (Yelp); LoRA pending (P) |
+| Own stress test (§5) | Done for LLM and P2 models (contrast k=0..3 + neutral control); LoRA pending (P) |
+| Merged comparison table (§4) | LLM vs P2 done (test, Yelp, stress, paired). Missing: few-shot row, LoRA row (P), results in the agreed CSV schema |
+
+## Remaining work (as of 2026-11-28)
+
+1. Demo choice/order with 3-5 seeds (ablation 3); sampling greedy vs T in {0.3, 0.7, 1.0} with seeds (ablation 4, flags exist); second model family (ablation 5, undecided: ~1B model or llama-3b-instruct). One table + plot per ablation with error bars.
+2. Best few-shot (e.g. word wording 1, 4 demos per class) on the full test set, seeds 0/3/5 (about 65 min GPU), for the 0-shot vs few-shot vs LoRA row of the §4 table. Plan: one combined Snellius job with 1 and 2 (fold-0 subsample for ablations, test set for few-shot).
+3. Exporter from my JSON/CSV results to the frozen schema `model, method, setting, fold, seed, metric, value, gpu_minutes`; hand inference time/memory data to P for the resource plots.
+4. Blocked on Park: run prompting on her paraphrase set (and paraphrased instruction); merged table with LoRA; confirm she runs Snellius jobs; SBU budget.
+5. Writing: A's blog sections, AI-usage note, oral prep, cross-read with Park (see TODO(blog) markers).
+6. Optional: head+tail truncation (long-review gap), SST-2, label-order stress, P1 BoW MLP on Yelp/stress.
 
 ## Decisions so far
 
@@ -127,7 +136,14 @@ Reading:
   - Table with CIs: `part3/results/robustness_table.csv`; figure: `part3/figures/robustness.png` (both from `part3/utils/robustness_report.py`). Qwen = 95% bootstrap CI; P2 = mean of 15 models with min-max across them; `diff` = Qwen minus the family-average correctness, paired bootstrap 95% CI.
   - Paired Qwen minus P2 (accuracy points, 95% CI): Yelp +10.9 [9.3, 12.3] vs embed-and-pool, +10.1 [8.7, 11.4] vs LSTM. Contrast k=3: +27.4 [25.2, 29.5] and +22.5 [20.4, 24.5]. k=1: +12.0 and +10.2. Neutral control: +2.8 to +3.5 (embed-and-pool) and +0.6 to +1.2 (LSTM), i.e. the same gap as on clean IMDB, so the contrast gaps are the attack, not length. All Yelp and contrast gaps are far outside the 1-point ROPE.
   - Figure notes: palette is the dataviz default categorical slots 1-3 (blue, orange, aqua). The palette validator could not be run (no `node` here); the skill documents slots 1-3 as passing all-pairs checks in light mode. Orange and aqua are under 3:1 on white, so the figure carries a legend, direct labels and this table as the text view. TODO(blog): check the figure in greyscale or a CVD simulator before it goes in the post.
-- TODO: few-shot comparison point; second model family.
+- **Ablations (job 29800601, `part3/job_A_ablations.sh`, 1h11m; 36 ablation runs + 3 test runs, invalid rate at most 0.06% first pass).** qwen-0.5b-instruct, word framing, fold 0, same fixed 500 reviews (so about ±2.5 points per run; compare configs by the seed spread, not the run CI).
+  - Demo choice and order, 5 seeds (mean ± std, range): 1/class grouped 0.912 ± 0.003 (0.908-0.914), 1/class shuffled 0.908 ± 0.002, 4/class grouped 0.910 ± 0.009 (0.896-0.920), 4/class shuffled 0.909 ± 0.005 (0.902-0.916); 0-shot greedy reference 0.910. Neither the number of demos nor their order matters, and none beat 0-shot. Spread across seeds is larger at 4/class (more ways to draw a bad set). Cost at 4/class: 0.34 min per 500 vs 0.07 for 0-shot (about 5x).
+  - Sampling, 0-shot, 5 seeds: greedy 0.910; T=0.3 0.905 ± 0.008; T=0.7 0.888 ± 0.010; T=1.0 0.866 ± 0.010. Accuracy falls monotonically with temperature (-0.5 / -2.2 / -4.4 points); `%pos` stays 0.48-0.50 so sampling adds noise, not bias. Greedy is the right default (the frozen config).
+  - **Few-shot on the full IMDB test set** (4 demos per class, wording 1, demos from fold-0 training data, 24,678 reviews): seed 0 0.9179, seed 3 0.9159, seed 5 0.8995; mean 0.911 ± 0.010 (sample std over 3 seeds) vs 0-shot greedy 0.9184. So few-shot is not better (-0.1 / -0.3 / -1.9 points) and seed 5 drew a clearly worse demo set (seed 5 was not among the 0-4 ablation seeds, which is why the 500-review ablation did not show it). Invalid rate after retries at most 0.016%; 2,902-2,906 reviews truncated (11.8%). 17-21 GPU min per run vs about a quarter of that for 0-shot (TODO: confirm exact 0-shot test GPU minutes from `final/generate` stats).
+  - TODO(blog): headline = demos do not help a 0.5B instruct model once the answer format is fixed (word framing); the large few-shot gains seen with letter framing were fixing a position bias, not teaching the task. Few-shot is a ~5x cost for no gain and adds seed variance.
+- **Paired few-shot vs 0-shot on IMDB test** (`part3/utils/ablation_report.py`; few-shot minus 0-shot, 95% CI, ROPE +-1 point): seed 0 -0.06 [-0.31, +0.19], seed 3 -0.25 [-0.53, +0.02] (both ties, P(tie) = 1.00); seed 5 -1.89 [-2.23, -1.58] (0-shot better by more than the ROPE, P = 1.00). Few-shot mean 0.9111, std 0.0101. So few-shot ties 0-shot at best and is sometimes clearly worse.
+- Ablation table: `part3/results/ablation_table.csv`; figure: `part3/figures/ablations.png` (demo choice/order and sampling, dots = seeds, marker and bar = mean and std; y-axis starts at 0.84, stated in the caption). Colors: dataviz categorical slots 1-2 (blue, orange), legend present on the demo panel; the sampling panel has one series so no legend. Palette validator not run (no `node`).
+- TODO: second model family (ablation 5); exporter to the frozen results schema.
 
 ## Blog / slides snippets
 
