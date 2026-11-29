@@ -36,6 +36,8 @@ class Generation:
         
         if model_name == "llama-3b-instruct":
             mid = "meta-llama/Llama-3.2-3B-Instruct"
+        elif model_name == "llama-1b-instruct":
+            mid = "meta-llama/Llama-3.2-1B-Instruct"
         elif model_name == "qwen-0.5b-instruct":
             mid = "Qwen/Qwen2.5-0.5B-Instruct"
         elif model_name == "qwen-0.5b-instruct-ft-lora":
@@ -223,7 +225,8 @@ if __name__ == "__main__":
                     help="which label gets letter A first; 'positive,negative' = permutation stress test")
     ap.add_argument("--device", type=str, default="cuda")
     ap.add_argument("--model_name", type=str, default="qwen-0.5b-instruct",
-                    choices=["qwen-0.5b-instruct", "llama-3b-instruct", "qwen-0.5b-instruct-ft-lora"])
+                    choices=["qwen-0.5b-instruct", "llama-1b-instruct", "llama-3b-instruct",
+                             "qwen-0.5b-instruct-ft-lora"])
     ap.add_argument("--input_path", type=str, default="part3/data/cross_validation_sets.pkl",
                     help="CV pickle, or a robustness pickle holding a list of (text, label)")
     ap.add_argument("--demo_path", type=str, default="part3/data/cross_validation_sets.pkl",
