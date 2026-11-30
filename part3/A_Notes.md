@@ -86,6 +86,11 @@ Add one entry per session: what was done, what was decided and why, numbers, cav
 - Still needed for workplan 4: a best few-shot comparison point (e.g. word id 1, k=4 per class, seeds 0/3/5), the second model family, and P1/P2 on Yelp/stress.
 - Next (old): run the sweep, pick the best config, then re-run Yelp and the stress sets with it (0-shot letter results are not usable).
 
+### 2026-11-29
+- **Decision: add `--demo_format chat`** (demos as alternating user/assistant turns; default `system` keeps the old behaviour). Why: Llama-1B continues the `Input:` demo pattern under the system-message format (75% invalid at k=1), so the "few-shot never beats 0-shot" conclusion rests on a format Llama mishandles. Job `part3/job_A_chatfs.sh`: fold 0, same 500 reviews, word framing, wording 0, k in {1,4}, seeds 0/3/5, Qwen and Llama, generate + logits (about 15-20 min GPU, not yet run). Outputs `part3/predictions/chatfs/<model>_k<k>_s<seed>/`; file tags carry `_chat`. Read: `%pos` and first-pass invalid next to accuracy.
+- Fixed the `truncated`/`seen` counters: retries no longer count (first pass only). Earlier stats files can have `seen` slightly above n (e.g. test: 24,684 vs 24,678).
+- **Exporter** `part3/utils/export_results.py` -> `part3/results/results_A.csv` (frozen schema, 990 rows: Qwen runs, 30 Part 2 models on id-test, ood-yelp, stress sets). Metrics: accuracy, macro_f1, invalid_first_pass, peak_mem_gb, truncated_frac, plus auroc / accuracy_median_threshold / frac_pred_positive for logits runs. Names are proposals to agree with P (see script docstring). Llama and chatfs rows appear after their predictions are rsynced to `part3/predictions/llama1b/` and `.../chatfs/` and the script is re-run. The fold-0 sweep (`predictions/sweep`) is not local yet either.
+
 ## Open questions
 
 - Second model family: ~1B model vs `llama-3b-instruct`.
@@ -145,7 +150,62 @@ Reading:
 - **Paired few-shot vs 0-shot on IMDB test** (`part3/utils/ablation_report.py`; few-shot minus 0-shot, 95% CI, ROPE +-1 point): seed 0 -0.06 [-0.31, +0.19], seed 3 -0.25 [-0.53, +0.02] (both ties, P(tie) = 1.00); seed 5 -1.89 [-2.23, -1.58] (0-shot better by more than the ROPE, P = 1.00). Few-shot mean 0.9111, std 0.0101. So few-shot ties 0-shot at best and is sometimes clearly worse.
 - Ablation table: `part3/results/ablation_table.csv`; figure: `part3/figures/ablations.png` (demo choice/order and sampling, dots = seeds, marker and bar = mean and std; y-axis starts at 0.84, stated in the caption). Colors: dataviz categorical slots 1-2 (blue, orange), legend present on the demo panel; the sampling panel has one series so no legend. Palette validator not run (no `node`).
 - **Second model (ablation 5):** `llama-1b-instruct` added to `generate.py`; `part3/job_A_llama1b.sh` runs a 32-review smoke test (generate and logits), a fold-0 sweep (framing x wording 0-3 x demos {0,1}, 500 reviews) and the frozen config (word framing, wording 0, 0-shot) on IMDB test, Yelp and the stress sets with generate and logits. Not yet run; needs the Hugging Face login + model cache on Snellius first. Results go to `part3/predictions/llama1b/`.
-- TODO: Llama results table (vs Qwen: wording/framing sensitivity, test, Yelp, contrast); exporter to the frozen results schema.
+- Llama results: see the Llama section above. Exporter: done for Qwen and P2 (re-run after rsyncing `predictions/llama1b`).
+
+### Llama-3.2-1B-Instruct (job 29830950, 26m10s; fold 0, 500 reviews for the sweep; frozen Qwen config elsewhere)
+
+| | Qwen-0.5B | Llama-1B (frozen config: word, wording 0) | Llama-1B logits |
+|---|---|---|---|
+| IMDB test | 0.918 | **0.825** | 0.822 (median threshold 0.879, AUROC 0.943 vs Qwen 0.972) |
+| Yelp | 0.952 | 0.922 | 0.922 (AUROC 0.985) |
+| Contrast k=0 / 1 / 2 / 3 | 0.917 / 0.913 / 0.881 / 0.859 | 0.837 / 0.811 / 0.780 / 0.750 | 0.835 / 0.802 / 0.773 / 0.754 |
+| Neutral k=0 / 1 / 2 / 3 | 0.917 / 0.908 / 0.911 / 0.911 | 0.837 / 0.837 / 0.838 / 0.841 | 0.835 / 0.831 / 0.838 / 0.840 |
+
+Sweep, fold 0, 500 reviews (about +-2.5 points), accuracy (`%pos`):
+- Letter framing 0-shot is at chance for all four wordings (0.49-0.52, `%pos` 0.00-0.12): the position bias generalises across the two families.
+- Word framing 0-shot by wording: id0 0.828 (0.34), **id1 0.904 (0.43)**, id2 0.514 (0.00, constant "negative"), id3 0.838 (0.36). Qwen was 0.910 / 0.908 / 0.860 / 0.906. So Llama is far more wording-sensitive, and the Qwen-frozen wording 0 is not Llama's best. Wording 1 would give about 0.90, roughly Qwen's level, but picking it from this table is winner's curse on one fold; it needs a test run.
+- Few-shot, system-message format, 1 demo per class: wording 0 / 2 broken (69-87% invalid first pass), wording 1 / 3 usable (invalid 4-9%) but below 0-shot (0.822 vs 0.904, 0.756 vs 0.838). Format problem, see chatfs job.
+
+Reading:
+- With the frozen config Llama-1B is **below both Part 2 baselines on IMDB test** (0.825 vs LSTM 0.904, embed-and-pool 0.885) but above them on Yelp (0.922 vs 0.85) and on contrast k=3 (0.750 vs 0.634 / 0.586). So "LLM beats Part 2" is not model-independent; it holds for Qwen and for Llama only on the shifted data. Do not generalise from the 0.5B Qwen alone.
+- Part of Llama's test loss is a prior, not ability: it predicts positive for only 35% of reviews, and a label-free median threshold lifts accuracy from 0.822 to 0.879 (+5.7 points). AUROC 0.943 is still below Qwen's 0.972, so Llama also ranks worse.
+- Contrast costs Llama -8.7 points at k=3 (Qwen -5.8, P2 -27 to -30); neutral control flat (+0.4), so same attack effect. Llama is also less robust than Qwen in relative terms; the Qwen-vs-Llama gap in the stress set is size/family confounded (about 2.5x parameters), as noted in the decisions table.
+- Generate and logits agree within 0.9 points on every set, so the parser is fine for Llama too.
+- The `seen` counters in this run exceed n by a few (retries counted); fixed in `generate.py` for later runs. Truncation counts are right to within about 5.
+- Pending: Llama with wording 1 on test / Yelp / stress (about 12 GPU min) to separate "Llama is weaker" from "Llama dislikes wording 0"; chat few-shot job; then report both the frozen-config and the best-wording rows, labelled as such.
+
+### Llama wording 1 and chat few-shot (jobs 29841360 w1 19m, 29841361 chatfs 12m40s; exporter now 1,496 rows)
+
+**Llama-1B, word framing, wording 1, 0-shot** (wording picked on the fold-0 sweep, so the test set is still untouched by this choice). Generate (logits in brackets):
+
+| | Qwen-0.5B (w0) | Llama w0 | Llama w1 |
+|---|---|---|---|
+| IMDB test | 0.918 | 0.825 | **0.898** (0.896; AUROC 0.967; median thr 0.910) |
+| Yelp | 0.952 | 0.922 | 0.948 (0.951; AUROC 0.990) |
+| Contrast k=0 / 3 | 0.917 / 0.859 | 0.837 / 0.750 | 0.906 / 0.872 |
+| Neutral k=0 / 3 | 0.917 / 0.911 | 0.837 / 0.841 | 0.906 / 0.909 |
+
+- The wording explains most of Llama's gap: +7.3 points on test from changing the instruction text alone. Llama w1 is still 2 points under Qwen on test (0.898 vs 0.918) and about 0.6 under the Part 2 LSTM (0.904); TODO paired bootstrap before saying "tie" or "below". On Yelp it matches Qwen, and it loses less to contrast (-3.4 points k=0 to k=3 vs Qwen -5.8, same size as the neutral-control noise plus a real effect; the model-size/family confound applies, so no causal claim).
+- Report both Llama rows (wording 0 = frozen Qwen config, wording 1 = per-model best on fold 0), labelled. TODO(blog): this is prompt sensitivity, a 7-point swing from the instruction text on a 1B model; Qwen's swing across wordings 0/1/3 was under 0.5 points (wording 2: 5 points).
+
+**Chat-format few-shot** (fold 0, same 500 reviews, wording 0, word framing, 3 seeds; mean of seeds, generate; first-pass invalid at most 0.8%):
+
+| | 0-shot | k=1 | k=4 |
+|---|---|---|---|
+| Qwen | 0.910 | 0.887 (0.876-0.894) | 0.911 (0.908-0.914) |
+| Llama | 0.828 (w1: 0.904) | 0.851 (0.800-0.884) | 0.871 (0.832-0.896) |
+
+- The chat format fixes Llama's invalid outputs (system format k=1: 75% invalid, 0.510), so the earlier few-shot collapse was our format, not the model.
+- Qwen: chat few-shot is no better than 0-shot (k=1 -2.3, k=4 +0.1 points), same as the system format, so "demos do not help Qwen" does not depend on the format.
+- Llama: demos help on the weak wording (+2 at k=1, +4 at k=4 over wording 0), but never beat just using wording 1 0-shot (0.904), at 2-7x the cost (0.17 / 0.69 min per 500 vs 0.10) and with a large seed spread (0.80-0.88 at k=1). Logit view: demos improve ranking (AUROC about 0.977 at k=1) and median-threshold accuracy (0.93), but the fixed threshold-0 accuracy varies with the demo draw (`%pos` 0.29-0.43), i.e. the demos move the prior.
+- Headline for the blog: demos mostly act as calibration for a model with a prior bias or a poor instruction; once the instruction is good, 0-shot is as good and cheaper. n=500 so about +-2.5 per run; the Llama differences of 2-4 points are within noise individually, the k=1 vs system-format collapse is not.
+
+**Paired bootstrap for Llama (`part3/utils/compare_llama.py`; 2,000 resamples, ROPE +-1 point, diff = A minus B in accuracy points, 95% CI):**
+- IMDB test: Llama w1 vs Qwen **-2.07 [-2.45, -1.68]** (Qwen clearly better, outside the ROPE); w1 vs w0 +7.26 [+6.85, +7.67]; w1 vs embed-and-pool +1.26 [+0.84, +1.68] (15/15 models, P(better by >1) 0.74, so small margin); **w1 vs LSTM -0.62 [-1.02, -0.22]** (CI excludes 0 for 11/15 LSTM models, but P(tie within 1 point) = 0.86): practically a tie, nominally slightly below. Llama w0 is 6.0 below embed-and-pool and 7.9 below the LSTM (clearly worse).
+- Yelp: Llama w1 vs Qwen -0.35 [-1.30, +0.65] (tie); w1 beats embed-and-pool by +10.5 and the LSTM by +9.7 (far outside the ROPE); w0 still +8.0 / +7.2.
+- Contrast k=3: w1 vs Qwen +1.25 [-0.25, +2.85] (no clear difference, so "Llama w1 is more robust than Qwen" is NOT supported at k=3; its smaller k=0-to-3 drop of 3.4 vs 5.8 comes partly from a lower k=0 start, and the drops were not tested against each other); w1 vs embed-and-pool +28.6 and vs LSTM +23.7. w0 is 10.9 below Qwen.
+- Neutral k=3: w1 vs Qwen -0.20 (tie), vs LSTM +0.82 [-0.58, +2.19] (tie), vs embed-and-pool +3.1.
+- Summary sentence for the blog: with a good wording, a 1B Llama sits at the level of the Part 2 LSTM on IMDB (within 1 point), about 2 points under Qwen-0.5B, ties Qwen on Yelp and stress, and is far ahead of both Part 2 systems under distribution shift and the contrast attack; with a bad wording it loses 6-8 points on IMDB. Correction to the line above: do not claim Llama is more contrast-robust than Qwen.
 
 ## Blog / slides snippets
 

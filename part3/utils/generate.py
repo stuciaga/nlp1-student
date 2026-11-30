@@ -24,6 +24,8 @@ class Generation:
         self.max_review_tokens = max_review_tokens
         self.n_truncated = 0  # reviews cut to max_review_tokens
         self.n_seen = 0
+        self.counting = True  # False during retries so counters reflect first-pass reviews only
+        self.demo_turns = []  # (user_text, answer) pairs rendered as chat turns (--demo_format chat)
         self.tokenizer, self.model = self._load_tokenizer_and_model(
             model_name, use_bf16=use_bf16 and self.device == "cuda", adapter_path=adapter_path
         )
@@ -63,21 +65,24 @@ class Generation:
         return tokenizer, model
 
     def _truncate(self, question: str) -> str:
-        self.n_seen += 1
+        if self.counting:
+            self.n_seen += 1
         if self.max_review_tokens is None:
             return question
         ids = self.tokenizer(question, add_special_tokens=False)["input_ids"]
         if len(ids) <= self.max_review_tokens:
             return question
-        self.n_truncated += 1
+        if self.counting:
+            self.n_truncated += 1
         return self.tokenizer.decode(ids[: self.max_review_tokens])
 
     def _prompt_ids(self, question: str, instruction: str) -> list:
         question = self._truncate(question)
-        messages = [
-            {"role": "system", "content": instruction},
-            {"role": "user", "content": f"Input: {question}\nAnswer:"},
-        ]
+        messages = [{"role": "system", "content": instruction}]
+        for demo_text, demo_answer in self.demo_turns:  # few-shot as real chat turns
+            messages += [{"role": "user", "content": f"Input: {demo_text}\nAnswer:"},
+                         {"role": "assistant", "content": demo_answer}]
+        messages.append({"role": "user", "content": f"Input: {question}\nAnswer:"})
         # Render to text, then tokenize: the return type of apply_chat_template(tokenize=True)
         # differs across transformers versions (list / tensor / BatchEncoding).
         text = self.tokenizer.apply_chat_template(
@@ -237,6 +242,9 @@ if __name__ == "__main__":
     ap.add_argument("--num_examples_per_class", type=int, default=1)
     ap.add_argument("--demo_order", type=str, default="shuffled", choices=["shuffled", "grouped"],
                     help="few-shot demo order: classes interleaved or grouped by class")
+    ap.add_argument("--demo_format", type=str, default="system", choices=["system", "chat"],
+                    help="system: demos appended to the system message (original); "
+                         "chat: demos as alternating user/assistant turns")
     ap.add_argument("--batch_size", type=int, default=16)
     ap.add_argument("--temperature", type=float, default=0.0, help="0 = greedy; >0 = sampling")
     ap.add_argument("--top_p", type=float, default=1.0)
@@ -258,10 +266,15 @@ if __name__ == "__main__":
         with open(path, "rb") as f:
             return pickle.load(f)[args.cv_run]
 
+    chat_demos = []  # filled by make_instruction when --demo_format chat
+
     def make_instruction(train):
         if args.instruction_type == "0-shot":
             return base_instruction
         demos = sample_demos(train, args.num_examples_per_class, rng, args.demo_order)
+        if args.demo_format == "chat":
+            chat_demos[:] = [(t, answer_token(l, order, args.framing)) for t, l in demos]
+            return base_instruction
         return base_instruction + "\n" + format_demos(demos, order, args.framing)
 
     def resolve_adapter_path(fold):
@@ -294,7 +307,9 @@ if __name__ == "__main__":
         if args.subsample is not None:  # fixed subsample: same reviews for every config
             data = random.Random(1234).sample(data, min(args.subsample, len(data)))
         n, res = len(data), {}
+        gen.demo_turns = list(chat_demos)
         gen.n_truncated = gen.n_seen = 0
+        gen.counting = True
         t0 = time.time()
         for start in tqdm(range(0, n, args.batch_size), desc=str(name)):
             batch = data[start:start + args.batch_size]
@@ -305,6 +320,7 @@ if __name__ == "__main__":
                                     "label": label}
         # Retry invalid outputs with sampling (kept from the tutorial); first-pass rate is logged
         first_invalid = invalid_rate([r["predicted_label"] for r in res.values()])
+        gen.counting = False
         for t in range(3):
             bad = [i for i in range(n) if res[i]["predicted_label"] == -1]
             if not bad:
@@ -323,7 +339,7 @@ if __name__ == "__main__":
                  "gpu_minutes": (time.time() - t0) / 60,
                  "peak_mem_gb": torch.cuda.max_memory_allocated() / 1e9 if torch.cuda.is_available() else 0.0}
         print(json.dumps(stats))
-        tag = f"{args.model_name}_{args.instruction_type}_{name}"
+        tag = f"{args.model_name}_{args.instruction_type}{'_chat' if args.demo_format == 'chat' else ''}_{name}"
         with open(os.path.join(args.output_path, f"{tag}.json"), "w") as f:
             json.dump({str(k): v for k, v in res.items()}, f, indent=4)
         with open(os.path.join(args.output_path, f"{tag}.stats.json"), "w") as f:
@@ -345,6 +361,7 @@ if __name__ == "__main__":
                      for l in (0, 1)}
         assert first_tok[0] != first_tok[1], f"answer tokens share a first token: {first_tok}"
         cand = [first_tok[0], first_tok[1]]
+        gen.demo_turns = list(chat_demos)
         gen.n_truncated = gen.n_seen = 0
         t0 = time.time()
         lo = []
@@ -366,7 +383,7 @@ if __name__ == "__main__":
                  "gpu_minutes": (time.time() - t0) / 60,
                  "peak_mem_gb": torch.cuda.max_memory_allocated() / 1e9 if torch.cuda.is_available() else 0.0}
         print(json.dumps(stats))
-        tag = f"{args.model_name}_{args.instruction_type}_{name}_logits"
+        tag = f"{args.model_name}_{args.instruction_type}{'_chat' if args.demo_format == 'chat' else ''}_{name}_logits"
         with open(os.path.join(args.output_path, f"{tag}.json"), "w") as f:
             json.dump(res, f, indent=4)
         with open(os.path.join(args.output_path, f"{tag}.stats.json"), "w") as f:
