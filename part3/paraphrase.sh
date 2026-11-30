@@ -5,10 +5,11 @@
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=1
 #SBATCH --gpus=1
-
+#SBATCH --output=part3/logs/%x-%j.out
 date '+[%H:%M:%S-%d/%m/%y]'
 
-PROJECT_HOME=${HOME}/nlp1 #Change to the directory you have saved the project
+PROJECT_HOME=${HOME}/nlp1-student
+cd ${PROJECT_HOME}
 FOLD=0  
 PARAPHRASE_MODEL="DipperParaphraser"
 INPUT_PATH="part3/data/cross_validation_sets.pkl"
@@ -17,11 +18,13 @@ NUM_SAMPLES_PER_CLASS=100
 
 echo "Activating environment"
 #Add the path to the virtual environment you have created
-source /home/eilia/nlp1-student/.venv/bin/activate
+module load 2023
+module load Python/3.11.3-GCCcore-12.3.0
+source ${HOME}/envs/nlp1-2026/bin/activate
 
-export HF_HOME=/projects/0/gusr0466/eilia/hf_cache
-export NLTK_DATA=/projects/0/gusr0466/eilia/nltk_data
-huggingface-cli download kalpeshk2011/dipper-paraphraser-xxl --max-workers 1
+
+export HF_HOME=/scratch-shared/${USER}/hf_cache
+export HF_HUB_OFFLINE=1
 
 echo "Starting paraphrasing"
 python3 part3/utils/paraphrase.py \
