@@ -9,6 +9,7 @@ import torch
 from transformers import AutoTokenizer,AutoModelForCausalLM, DataCollatorForLanguageModeling
 from peft import LoraConfig, get_peft_model
 from trl import SFTConfig, SFTTrainer
+from prompts import answer_token, build_instruction
 
 class FineTuning:
     def __init__(self, device: str, model_name: str, use_bf16: bool):
@@ -65,7 +66,9 @@ class FineTuning:
         logging_steps=logging_steps,
         report_to=report_to, 
         bf16=self.use_bf16, 
-        disable_tqdm=False)
+        disable_tqdm=False,
+        skip_memory_metrics=False,
+        max_length=256)
 
     def _prepare_peft_model(self):
         # Load a new LoRA adapter for each fold; unload any previous adapter without merging
@@ -78,20 +81,31 @@ class FineTuning:
         self.model.print_trainable_parameters()
 
     def _create_text_from_example(self, example):
-        instruction = """You are a bot that predicts the category of a news article. 
-        The options are: (A) World, (B) Sports, (C) Business, (D) Science/Technology. 
-        Just respond with the letter of the category (A/B/C/D).\n\n"""
-
-        #{0: "World", 1: "Sports", 2: "Business", 3: "Science/Technology"}
-        map_label_to_topic = {0: "A", 1: "B", 2: "C", 3: "D"}
-        topic = map_label_to_topic[example[1]]
+        instruction = build_instruction(instruction_id = 0, framing = "word")
 
         instance = f"Input: {example[0]}\nAnswer:"
-        datapoint = [{"role": "system", "content": f"{instruction}"},
-                    {"role": "user", "content": instance},
-                    {"role": "assistant", "content": topic}]
         
-        return datapoint
+        return [
+            {"role": "system", "content": instruction},
+            {"role": "user", "content": instance},
+            {"role": "assistant", "content": answer_token(example[1], framing="word")},
+        ]
+
+    # def _create_text_from_example(self, example):
+    #     instruction = """You are a bot that predicts the category of a news article. 
+    #     The options are: (A) World, (B) Sports, (C) Business, (D) Science/Technology. 
+    #     Just respond with the letter of the category (A/B/C/D).\n\n"""
+
+    #     #{0: "World", 1: "Sports", 2: "Business", 3: "Science/Technology"}
+    #     map_label_to_topic = {0: "A", 1: "B", 2: "C", 3: "D"}
+    #     topic = map_label_to_topic[example[1]]
+
+    #     instance = f"Input: {example[0]}\nAnswer:"
+    #     datapoint = [{"role": "system", "content": f"{instruction}"},
+    #                 {"role": "user", "content": instance},
+    #                 {"role": "assistant", "content": topic}]
+        
+    #     return datapoint
     
     def _format_chat(self, example):
         # Format the training and validation prompts
@@ -132,9 +146,12 @@ class FineTuning:
         # Create the data collator
         data_collator = DataCollatorForLanguageModeling(tokenizer=self.tokenizer, mlm=False)
 
-        # Train the LoRA adapter
-        trainer = SFTTrainer(model=self.model, args=self.training_args, train_dataset=tokenized_training_dataset, 
-                            eval_dataset=tokenized_validation_dataset, data_collator=data_collator, processing_class=self.tokenizer)
+        # # Train the LoRA adapter
+        # trainer = SFTTrainer(model=self.model, args=self.training_args, train_dataset=tokenized_training_dataset, 
+        #                     eval_dataset=tokenized_validation_dataset, data_collator=data_collator, processing_class=self.tokenizer)
+
+        trainer = SFTTrainer(model=self.model, args=self.training_args, train_dataset=training_dataset,
+                             eval_dataset=validation_dataset, processing_class=self.tokenizer)
 
         trainer.train()
 
