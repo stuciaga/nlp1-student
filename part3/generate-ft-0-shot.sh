@@ -14,9 +14,10 @@ PROJECT_HOME=${HOME}/nlp1-student
 cd ${PROJECT_HOME}
 INSTRUCTION_TYPE="0-shot"
 MODEL_NAME="qwen-0.5b-instruct-ft-lora"
-INPUT_ID_PATH="part3/data/cross_validation_sets.pkl"
-OUTPUT_ID_PATH="part3/predictions/lora"
-ADAPTER_PATH="/scratch-shared/${USER}/lora-models"
+INPUT_ID_PATH="${INPUT_PATH:-part3/data/cross_validation_sets.pkl}"
+TAG="${TAG:-r8}"
+OUTPUT_ID_PATH="part3/predictions/lora/${TAG}"
+ADAPTER_PATH="/scratch-shared/${USER}/lora-models/${TAG}"
 
 echo "Activating environment"
 #Add the path to the virtual environment you have created
@@ -35,10 +36,10 @@ python3 part3/utils/generate.py \
   --input_path "${INPUT_ID_PATH}" \
   --output_path "${OUTPUT_ID_PATH}" \
   --adapter_path "${ADAPTER_PATH}" \
-  --fold 0 \
+  --fold "${FOLD:-0}" \
   --framing word \
   --instruction_id 0 \
   --score logits \
-  --subsample 500
+  --subsample "${SUB:-500}"
 
 date '+[%H:%M:%S-%d/%m/%y]'

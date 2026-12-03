@@ -11,10 +11,14 @@ date '+[%H:%M:%S-%d/%m/%y]'
 
 PROJECT_HOME=${HOME}/nlp1-student
 cd ${PROJECT_HOME}
-FOLD=0
+FOLD="${FOLD:-0}"
 MODEL_NAME="qwen-0.5b-instruct"
-INPUT_PATH="part3/data/cross_validation_sets.pkl"
-OUTPUT_DIR="/scratch-shared/${USER}/lora-models"
+INPUT_PATH="${part3/data/cross_validation_sets.pkl}"
+TAG="${TAG:-r8}"
+R="${R:-8}"
+LR="${LR:-2e-4}"
+TARGETS="${TARGETS:-q_proj k_proj v_proj o_proj}"
+OUTPUT_DIR="/scratch-shared/${USER}/lora-models/${TAG}"
 
 echo "Activating environment"
 #Add the path to the virtual environment you have created
@@ -33,8 +37,9 @@ python3 part3/utils/fine_tuning.py \
   --per_device_train_batch_size 64 \
   --per_device_eval_batch_size 64 \
   --fold "${FOLD}" \
-  --r 8 \
-  --learning_rate 2e-4 \
-  --num_train_epochs 1
+  --r "${R}" \
+  --learning_rate "${LR}" \
+  --num_train_epochs 1 \
+  --target_modules ${TARGETS}
 
 date '+[%H:%M:%S-%d/%m/%y]'
