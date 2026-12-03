@@ -13,7 +13,8 @@ PROJECT_HOME=${HOME}/nlp1-student
 cd ${PROJECT_HOME}
 FOLD="${FOLD:-0}"
 MODEL_NAME="qwen-0.5b-instruct"
-INPUT_PATH="${part3/data/cross_validation_sets.pkl}"
+# INPUT_PATH="${part3/data/cross_validation_sets.pkl}"
+INPUT_PATH="${INPUT_PATH:-part3/data/cross_validation_sets.pkl}"   
 TAG="${TAG:-r8}"
 R="${R:-8}"
 LR="${LR:-2e-4}"
