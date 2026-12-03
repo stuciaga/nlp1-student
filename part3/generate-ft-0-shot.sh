@@ -10,7 +10,7 @@
 date '+[%H:%M:%S-%d/%m/%y]'
 
 #Change the directories to correspond to the ones you have saved the project and data
-PROJECT_HOME=${HOME}/nlp1-student
+PROJECT_HOME="${PROJECT_HOME:-${HOME}/nlp1-student}"
 cd ${PROJECT_HOME}
 INSTRUCTION_TYPE="0-shot"
 MODEL_NAME="qwen-0.5b-instruct-ft-lora"

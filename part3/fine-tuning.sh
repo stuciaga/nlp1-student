@@ -9,7 +9,8 @@
 
 date '+[%H:%M:%S-%d/%m/%y]'
 
-PROJECT_HOME=${HOME}/nlp1-student
+# PROJECT_HOME=${HOME}/nlp1-student
+PROJECT_HOME="${PROJECT_HOME:-${HOME}/nlp1-student}"
 cd ${PROJECT_HOME}
 FOLD="${FOLD:-0}"
 MODEL_NAME="qwen-0.5b-instruct"
