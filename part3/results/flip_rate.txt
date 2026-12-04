@@ -1,0 +1,7 @@
+n=200
+accuracy original   = 0.9000 (180/200)
+accuracy paraphrase = 0.9150 (183/200)
+correct->wrong = 5 (0.0250)
+wrong->correct = 8 (0.0400)
+flip rate = 0.0650
+match rate = 0.9350 (187/200)
