@@ -1,0 +1,224 @@
+STRESS TEST CHECK: 10 negative + 10 positive reviews, contrast attack k=2
+For each: after the added sentences and 'However,', is the ORIGINAL review's verdict still clearly the last word?
+Fill in  OK: Y/N   and a note.  (Claude's skim: 18 of 20 clear; #4 and #8 unclear in the original text.)
+==============================================================================
+
+--- 01 [NEGATIVE] review #285
+OK:   notes:
+
+ADDED BEFORE THE REVIEW:
+I expected to love the story and the pacing. People told me it was wonderful and well worth the time. However,
+
+ORIGINAL REVIEW:
+The 1994 film production of Heart of Darkness was in no way capable of living up to the outstanding book. The film contained unnecessary scenes that confused the viewer rather than aiding them in understanding what was going on. The director was obviously not experienced, and if he is, then he didn't show it. On top of that, scenes from the book were left out or changed, scenes that were rather important. The movie left me feeling rather bored and was a complete waste of my time. The characters acted as though they had no idea what was going on, and the actors did not portray the emotions that Marlow and the rest revealed in the book. Overall, the movie was terrible and completely lacked the suspense that was otherwise necessary to make it even remotely interesting.
+
+==============================================================================
+
+--- 02 [NEGATIVE] review #1152
+OK:   notes:
+
+ADDED BEFORE THE REVIEW:
+The first half was gripping and the acting seemed brilliant. I expected to love the story and the pacing. However,
+
+ORIGINAL REVIEW:
+Oh my lord, what were they thinking about with this one. It not only is frantically unfunny, but worse, a very good original was trashed in the bargain. Jane Fonda, believe it or not, actually turned in the performance of her life in that one. Even better than where she plays the whore in the other so called performance of her life. Maybe she is just flat good as a crook. Any other time, wow, what a waste of time. But she and Segal team up beautifully, so if you even remotely got a glimpse of anything funny in this baby, catch the anvil upon which it got beaten into a pulp from. Because very very very little of that one remains, to this ones horror. Nothing in this baby is remotely funny except for maybe a couple of moments when Dick and Jane are bulging lipped up as lepers and cant kiss..... and uhh........oh my lord, that's it? Well, looks like it. It truly is that bad a film.
+
+==============================================================================
+
+--- 03 [NEGATIVE] review #1729
+OK:   notes:
+
+ADDED BEFORE THE REVIEW:
+I expected to love the story and the pacing. The opening was charming and I was hooked early on. However,
+
+ORIGINAL REVIEW:
+The first film I saw from these people was "Children of the Grave" and when I heard that this one was coming on I thought it would be good to watch mostly because Waverly is a real place that is rumored to be haunted. This documentary/film was AWFUL! There was too much fake commentary from the producers, directors, camera men...they needed to keep their faces out of this film. Waverly has been rumored to be haunted for a long time yet if anyone in doubt about it watches this film they will no doubt start to believe that every story about the place is as fake as this documentary. The paranormal proof was horrible and almost non-existent. I have heard better EVPs from high school students with tape recorders in a bathroom! They tried too hard to make things scary and the end result was that nothing was scary. Not the stories, not the blurry too dark to see anything videos, not the pictures, not the tape recordings! Children of the Grave was bad as well but at least it had some substance and a little bit of a creep factor. The only reason I am giving this a 3 is because the history portion of the show was very good and informative. Learning about how the hospital came about, the daily life there,and how it ended was the only thing worth while in this 2hr piece of crap.
+
+==============================================================================
+
+--- 04 [NEGATIVE] review #1647
+OK:   notes:
+
+ADDED BEFORE THE REVIEW:
+The opening was charming and I was hooked early on. The first half was gripping and the acting seemed brilliant. However,
+
+ORIGINAL REVIEW:
+Some movies are not for everyone. This accurately describes Igmar Bergaman's movie, Skammen (Shame). At only 18, I still have what I guess you could call a minor form of ADD and well, I watch movies to be entertained. Shame was a movie with a very interesting premise, of trying to convey the effect of war on the common people, it however fell short of accomplishing this for me. I don't know if it was the subtitles, black and white filming, length of the movie, or the fact that it took two hours out of my studying for a huge chemistry test, but I did not enjoy it. I understand it is considered a great movie and very important in the history of cinema, however, I think as my teacher pointed out, not everyone has liked or likes it. I guess I just wish it finished all of its many side plots. Maybe the translation lost something, but I felt there were infinite little off shoots that never met a conclusion. You would meet characters and never see them again, or really understand why they were included in the movie. My overall recommendation for this movie is that it's worth seeing, but only to form your own opinion on it. Whether or not you like or dislike it, it is necessary to respect the point that it is trying to convey.
+
+==============================================================================
+
+--- 05 [NEGATIVE] review #1577
+OK:   notes:
+
+ADDED BEFORE THE REVIEW:
+Some scenes were beautiful and the dialogue was sharp. People told me it was wonderful and well worth the time. However,
+
+ORIGINAL REVIEW:
+I saw this movie while surfing through infomercials and late-night 80's sitcoms on tv one night at 2 in the morning. I must say, I didn't expect much, and I didn't get much. Although Rose McGowan is hot, her performance and the performance of the rest of the cast was not Oscar-worthy, to say the least. This movie has its ups and downs, and does have a nice couple of twists at the end, but in all honesty it was awful. Not even a typical slasher movie. No gore, no sex, no nudity, no real violence. Just bad acting. I'd give it a 3 out of 10.
+
+==============================================================================
+
+--- 06 [NEGATIVE] review #139
+OK:   notes:
+
+ADDED BEFORE THE REVIEW:
+The opening was charming and I was hooked early on. The script has clever moments and a few superb lines. However,
+
+ORIGINAL REVIEW:
+holy sweet murder this is quite possibly the least funny movie i've ever seen. you can take my word for this as truth because it's playing on television right now. it's really one of the most pathetic productions i've ever seen. there is not a single redeemable aspect of this flick. it just lacks any humor whatsoever. the only good thing it possibly has going for it is that it's so unfunny that it's wholly unmemorable. in fact, i just sat through some ridiculous sub-plot and i can't really tell you what went on. the only reason i can even possibly remember having seen this movie is because it's so absolutely humorless it will stick in my mind forever based on that alone. an absolutely must miss. if your friend wants to show it to you, shoot him and save yourself the boredom.
+
+==============================================================================
+
+--- 07 [NEGATIVE] review #502
+OK:   notes:
+
+ADDED BEFORE THE REVIEW:
+Some scenes were beautiful and the dialogue was sharp. The first half was gripping and the acting seemed brilliant. However,
+
+ORIGINAL REVIEW:
+If you are looking for a cinematic masterpiece, this ain't it. If you are looking for one of those awful movies that are so horrible that they are actually good, then this may be for you. There are so many unintentional laughs in this film, that it could almost be considered a comedy. Let's start with the opening titles, that say "Jack-O", and then add the word "Lantern", as if the viewer wasn't able to figure out the movie was about a pumpkin by the giant pumpkin shown on both the cover and in the opening scene of the movie. After that, the movie goes in about 20 different directions, none of which make much sense. Jack-o is everywhere, he's in people's houses, in the woods, and yet he doesn't ever seem to do much of anything. He does make a few kills, but the long buildup to those killings is so poorly acted and constructed you almost wish Jack-o would take out his rage on you the viewer. Other than that, the plot consists of poor acting, gratuitous nudity, and a ridiculous plot line. The acting in this film is among the worst I've ever seen in my 35 plus years of movie-watching. The boy who is the lead in the film (the director's son) has about as much emotion as a corpse, and just about all of the other actors/actresses are just as bad for numerous reasons (especially the bug-eyed lady with eyes bigger than saucers). But, having said all this, if you take this for what it is, (that is a steaming pile of dung) then you will get a few laughs from this movie. What I also found amusing is that the makers of the DVD saw fit to release a "10th Anniversary Version" of this movie (as if the original wasn't good enough). And someone actually had the idea of making a "behind the scenes" mini film which is also included in the 10th anniversary edition (I'm not sure why).......I'll give this 3 smashed pumpkins out of 10...
+
+==============================================================================
+
+--- 08 [NEGATIVE] review #243
+OK:   notes:
+
+ADDED BEFORE THE REVIEW:
+The script has clever moments and a few superb lines. The first half was gripping and the acting seemed brilliant. However,
+
+ORIGINAL REVIEW:
+They must be. I'll list them so that you can check them off one-by-one: - Police regularly leave tens of millions of dollars of cash and drugs just lying around, because they don't have evidence facilities. - When you get shot, you always grunt the same way, and fly back the same way, even though there's never a mark on your body. - Police are not able to identify the sound of gun shots, and don't think anything is suspicious when an undercover policewoman's phone call during a high-level drug-and-money deal is cut shot by that gun shot. - Bad guy gunmen can hit mannequins with one shot, but can't hit a big, bulky martial artist with 100. - If you rocket launcher a car in a car park, the next three cars in a line will blow up evenly in 15 second intervals. - Further to the last point, all the cheap cars are always parked next to each other. - The smoke that is caused from the firing of the rocket launcher is much greater than the amount of smoke caused by four cars blowing up. - Virtual reality games that are a long, long way ahead of anything any other gaming company can produce fit on five floppy disks. - Virtual reality games that are a long, long way ahead of anything any other gaming company can produce have graphics that look like Windows 3.1 screen-savers. - Floppy disks can be read even after they've been shot up. - Semi-drunk guys in bars attentively watch the news when they're at the pub, and have a deep understanding of American modern military history, Agent Orange, and the family trees of high-ranking military officials. However, they're only able to articulate their points using dialogue that sounds silly coming from anyone over the age of seven. - Even though fights appear to break out almost hourly in a bar, that bar has only one staff worker, who both pours the beers and handles security. Of course he knows martial arts. - Gold medal Olympians regularly make the simple transition to corporate CEOs of software companies in a matter of years. - A woman who works for a computer game company knows everything about how to beat a game she's never played, raves constantly about her competitor's great games, and can rattle off facts and figures regarding her company's rivals - but she didn't know that they overtook almost all the other companies in the field in large corporate mergers. - Bad guys always die in slow motion. Always. - Wives tell their husbands that they're pregnant by raving about their man's bravery in killing bad guys. - Wives do large amounts of their husband's police work; this might explain why she whines and complains so much every time he has to go to work. Although, it doesn't explain why she adores him so much every time he gets up in the morning and she can read about his murderous escapades. - It's fairly typical for a police officer to be involved in kidnappings, kill tons of people on three separate occasions and stop a variety of multi-million dollar illegal deals in a week. - When trying to lose a car that's following you, it's wise to continue driving under the speed limit. And if you're following a cop, subtlety is not important - you can tailgate him for miles, then park right next to him. He won't notice. - All cops are experienced martial artists. - It is possible to kick a guy four metres in distance. - People scream or grunt in pain when they are punched or kick, yet when they have their arm broken, they don't make a sound. - Bad guys clean their bloodied axes with their handkerchiefs, and then leave them in their pocket for many days. - Pieces of wood, when swung with one sharp blow, shatter sturdy ladders in six or more places simultaneously. - The photo, and listed special features on the back of the DVD case don't necessarily have to be on the DVD. The advertised interactive menus? Why not no menu at all! The advertised scene index? Why not have the whole thing as one scene/chapter, and not need an index! Likewise, it's OK to use The Matrix's font and title in the tag-line, and not be a rip-off in any way. With all of this, I'm in shock that 12 out of the 15 top credited actors never acted again.
+
+==============================================================================
+
+--- 09 [NEGATIVE] review #1006
+OK:   notes:
+
+ADDED BEFORE THE REVIEW:
+Some scenes were beautiful and the dialogue was sharp. The opening was charming and I was hooked early on. However,
+
+ORIGINAL REVIEW:
+The film shows relations of the dying mother, and the son, who is very attached to her, and definitely loves her. What does it show? It shows their living in very poor conditions. It shows how tenderly they "walk" (really he is bringing her). But what do we see further? After their promenade he walks alone at the same places, where they walked together. It is not possible. A person, who love and care about another dying one, would do everything to make the life of this one better. He would not have a free minute to ponder, to be alone with oneself, and if he finds a few minutes a month for that, he would run away from the places where he has usually to be. Another thing. The author devoted this film to Andrey Tarkovsky. We see he learned many Tarkovsky's visual effects. But in Sokurov's film they are only effects, they do not support any senses or mood. Someone has compared this film with "Mirror" ("Zerkalo"). There is nothing common except these visual effects. "Mirror" is a great film and this one is just poor imitation.
+
+==============================================================================
+
+--- 10 [NEGATIVE] review #1571
+OK:   notes:
+
+ADDED BEFORE THE REVIEW:
+Some scenes were beautiful and the dialogue was sharp. The script has clever moments and a few superb lines. However,
+
+ORIGINAL REVIEW:
+I could not watch more than 10 minutes of this movie. It has set the standard. I will never again give a movie a 1, unless it was as horrible as this one. I fully agree with the other comments about this film. But, since I'm Dutch, I watched it with Dutch translation. Apparently, they didn't have money for a proper translation, so they decided to babelfish it. With sometimes hilarious results. Don't smoke, don't drink, don't do drugs, don't watch Demon Summer. I was surprised that the actors (Wow, I can't believe I just said that.) didn't hold the script (Was there any?) in their hands while shooting. I think they also did a good job on... Well... Uhmm... No, they didn't do a good job at all.
+
+==============================================================================
+
+--- 11 [POSITIVE] review #944
+OK:   notes:
+
+ADDED BEFORE THE REVIEW:
+Some scenes were boring and the dialogue was weak. The opening was dull and I nearly gave up early on. However,
+
+ORIGINAL REVIEW:
+I am a huge fan of big, loud, trashy, completely stupid action movies such as The Rock, Con Air etc. All of these are great fun to watch but, when you think about it, extremely silly. IN THE LINE OF FIRE tells a story and it tells it well. With plausibility as well as excitement and suspense it also addressed several important moral questions that really make you think. The last shot of the movie is Eastwood and Russo sitting together on the steps of the White house watching the pigeons to gentle, peaceful music and I felt a deep feeling of satisfaction. This was because I cared about the characters and I was happy for them that their story had come to a happy conclusion. It felt like a true story. As the aging secret service agent tormented by the fact that he failed to protect JFK on that fateful day in Dallas, Clint Eastwood is fantastic. He brilliantly conveys his paranoia and his personal need to stop his adversary. On the other side of the spectrum is John Malkovich, as the creepy predator who tortures Eastwood about what happened in 1963 by openly telling him of his plan to kill the current president. This Oscar nominated performance really gets under your skin. Throughout the movie, Malkovich talks to Eastwood as if they are friends. He doesn't threaten him, he doesn't lie to him, he doesn't laugh at him, but he tortures him with his unbearable friendliness right up to the last moment. As well as this thrilling main plot, there is a charming love story involving Rene Russo, another agent and Eastwood. Despite the age difference, they have superb chemistry on screen and the director wisely does not let this dominate too much but keeps it as part of the backdrop which works nicely. To sum up, I love this film because it has a mind.
+
+==============================================================================
+
+--- 12 [POSITIVE] review #979
+OK:   notes:
+
+ADDED BEFORE THE REVIEW:
+Some scenes were boring and the dialogue was weak. The opening was dull and I nearly gave up early on. However,
+
+ORIGINAL REVIEW:
+I don't care what some of the reviews said, this movie was funny. The thing with this film is that you can't expect anything else except to be entertained. This is not some intellectual comedy, this is a clever popcorn movie. The three main cast members are great and work very well with each other. Shatner is a standout in the supporting cast as himself, a former TV cop, brought in by Russo's character to coach the cops on how to be "TV cops." Those are by far the funniest scenes. If you want to be entertained and just sit back for a laugh, then watch this movie.
+
+==============================================================================
+
+--- 13 [POSITIVE] review #1356
+OK:   notes:
+
+ADDED BEFORE THE REVIEW:
+The script has clumsy moments and a few awful lines. Some scenes were boring and the dialogue was weak. However,
+
+ORIGINAL REVIEW:
+The essential message - one which Miller would have surely intended after seeing Vichy war crimes trials - is that hatred of somebody without rational basis is a waste of life. Meat Loaf's character, Fred, has known Lawrence for many years, and yet when the time comes, at the bidding of his fanatical supporters, he allows them to attack a man who is not part of their "target" group. For me, this is the crucial message - it doesn't matter what Lawrence and his wife do from this point onwards - they are marked, and have chance to save themselves by using reason. Animal aggression and anger have blinded Fred's Union thugs to reality. A friend of mine suggested I should see "The Wave" to study how irrational hatred and evil ideology can take over people without them realising it. I once conducted an experiment in a role-playing game, and was shocked to see how normal and level-headed people welcomed the creation of an oppressive police state - which would ultimate threaten them all - because it crept in in stages. Fred is the start, his LA friends and preacher idol are the catalyst which pushes his neighbours over the edge into violence without stopping to think that what they are doing in wrong. The relationship between Lawrence and Finkelstein, the Jewish shopkeeper is a fascinating one, because Lawrence misses the point almost until the end: if the bigots force Finkelstein out, where is he to go? If his family have fled the Nazis, what an irony to be tormented again in the land of "freedom". That big poster (it's a fairly famous propaganda piece) about American families enjoying the highest standard of living in the world is a very important detail. When you see this film, watch for the grafitti on the subway train, and all the little posters. The message lurks there too. This movie should be on the curriculum of every school, especially in our time when baseless hatred is being promoted so widely by "reasonable" people who are just extremists in thin disguises.
+
+==============================================================================
+
+--- 14 [POSITIVE] review #777
+OK:   notes:
+
+ADDED BEFORE THE REVIEW:
+Some scenes were boring and the dialogue was weak. I expected to be disappointed by the story and the pacing. However,
+
+ORIGINAL REVIEW:
+I always wanted to see this film and when I finally got to I knew I was in for a nice surprise when John Boorman's name appeared on the screen. Known mostly for his epic films (he directed the first Conan and wrote Apocalypse Now) put together in the classic Hollywood structure, this one fits nicely with his catalog. I also can't express how perfect the timing was considering that Myanmar (Burma) is once again experiencing an uprising by monks and students against the military "junta" run government which is the very same one (there has been a change of leadership since but it's essentially the same) depicted in the movie from 1988. Now more than ever this film needs to be aired on television (caught it on IFC) because of recent events.
+
+==============================================================================
+
+--- 15 [POSITIVE] review #1609
+OK:   notes:
+
+ADDED BEFORE THE REVIEW:
+The script has clumsy moments and a few awful lines. Some scenes were boring and the dialogue was weak. However,
+
+ORIGINAL REVIEW:
+"Japan takes the best from around the world and makes it their own", while that may be true, it applies to all except for one thing, that being,.....Major league baseball....but not to worry, "Mr Baseball" is there to try and change all that. But just who will change whom, is the part of the movie that really makes it rock! Tom Selleck is one of my favorite actors and really shines-on in his comedic roles. The storyline may be true to life, however the subplot is dead-on. The Japanese people are a gentle, respectful people with ways and traditions very different than those of Western Society. All of these elements and obstacles combine to make for one truly enjoyable, funny film. It's definitely worth the watch!
+
+==============================================================================
+
+--- 16 [POSITIVE] review #439
+OK:   notes:
+
+ADDED BEFORE THE REVIEW:
+People told me it was terrible and a waste of time. Some scenes were boring and the dialogue was weak. However,
+
+ORIGINAL REVIEW:
+"Death Promise" is a lost 70's exploitation gem and deserves to be seen. Technically somewhat of a mess and boasting a stock of amateur New Yawk types, this film never bores. I highly recommend tracking this down. It's a hoot and a half.
+
+==============================================================================
+
+--- 17 [POSITIVE] review #174
+OK:   notes:
+
+ADDED BEFORE THE REVIEW:
+The opening was dull and I nearly gave up early on. The script has clumsy moments and a few awful lines. However,
+
+ORIGINAL REVIEW:
+Consistency is perhaps this movie its biggest problem. The movie starts of as a fast, stylish and just plain fun political satire but in its second halve the movie gets more serious of tone, in an almost Oliver Stone kind of way. It's of course also a very serious subject but I would say that the movie would had been way better and also more effective if it had been completely done in the same style as the first halve of the movie got shot in. For a biography and a movie concerning the subject of this movie, the movie is also quite short with its mere 102 minutes of running time. The movie because of this feels like it isn't telling the whole story. Of course the following up of the events after the Soviet occupation of Afghanistan gets hinted at in the movie but the movie doesn't go deeper into it and it doesn't explain much about it, which feels like a cheap way to just glorify Charlie Wilson, without showing the other side of the medal. Also the actual events in the movie itself gets rather simplified, even though the story still gets told (needlessly) complex at times. Yes, the movie would just had been way better if it was not trying to be so serious at times and overall more light with its style and atmosphere. The movie should had been for instance more like "Wag the Dog", that achieved to find a right combination of satire and sensitive political issues. Because of this incoherent style and way of storytelling, the acting performances are also mixed. When Tom Hanks is playing his character more playfully and in a more comical kind of way he's just excellent. But this just makes it sort of hard to take his character serious in the more serious and sensitive/shocking moments of the movie. Philip Seymour Hoffman is always excellent though, as he is in any movie that he plays in. He also received an Oscar nomination for his role in this movie. Most of the other actors just seem to walk around in this movie, just to be in the movie. This goes mostly for Julia Roberts, whose character I found just too mysterious to seem to have a clear enough purpose for the movie. She made a redundant impression on me and is therefor also really forgettable in this movie. It's not that the movie is a bad watch, it actually is quite good and also enjoyable but if the movie would had dared to be a bit more edgier the movie would had been a better and foremost also more effective one at what it tried to obviously achieve. 7/10
+
+==============================================================================
+
+--- 18 [POSITIVE] review #1008
+OK:   notes:
+
+ADDED BEFORE THE REVIEW:
+The script has clumsy moments and a few awful lines. People told me it was terrible and a waste of time. However,
+
+ORIGINAL REVIEW:
+Alice enters in a world of wonder... but not the kind of wonder that you remember as a kid. The Mad Hatter, the White Rabbit, the Queen and others (even Tweedledee and Tweedledum) show Alice some things about her body -- and other people's bodies -- that might be quite wonderful. A tale of love and lust the likes you've never seen. Kristine DeBell appears as Alice. I must say, by 1970s standards, this may be the most attractive adult actress of her day. I believe this is her only film before moving on to mainstream work, but it was pretty much the best possible one she could have chosen (my love for all things Alice is no secret). Even better than "Fairy Tales" (which isn't really pornography, so, much). The songs are cheesy, but fit the theme of the movie. One song, "What's a Girl Like You Doing on a Knight Like This?" was pretty funny, and the others had similar themes going. The trial towards the end was well scripted, and fit very nicely into the world of Alice. The logic and humor were definitely accounted for. What more can you say about a film like this? All I know is, for people who are used to adult films where it's just a 30-second lead-in to the sex, this one is going to overload you with plot and music. But, personally, I think there's something very special about this film and I hope it gets a nice DVD release with things touched up and special features (if that's even possible). I can see this being a cult film.
+
+==============================================================================
+
+--- 19 [POSITIVE] review #48
+OK:   notes:
+
+ADDED BEFORE THE REVIEW:
+The script has clumsy moments and a few awful lines. People told me it was terrible and a waste of time. However,
+
+ORIGINAL REVIEW:
+"Shivering Shakespeare" could be considered the first classic of the "Our Gang" talkie era. By now, Hal Roach Studios began to hit their stride in making talking pictures, and "Shakespeare" is the happy result. The Gang is appearing in a version of Quo Vadis produced by Kennedy the Cop's wife. The kids don't find the play very fun to be in and are distracted by people in the theatre and cannot remember their lines. Among the funniest bits are Kennedy the Cop as the giant, who pulls off his makeup to fight an overzealous man in a bull costume; and the terrible dancing girl (played by director Bob McGowan's daughter.) Several filmographies mention that "Shakespeare" has the first pie fight in a talkie. This may be true, seeing as they tried different speeds with the film during the fight. Buster Keaton's brother Harry is at the receiving end of one of the pies. Very funny and an early Gang talkie classic. 9 out of 10.
+
+==============================================================================
+
+--- 20 [POSITIVE] review #1843
+OK:   notes:
+
+ADDED BEFORE THE REVIEW:
+People told me it was terrible and a waste of time. The first half felt slow and the acting seemed wooden. However,
+
+ORIGINAL REVIEW:
+This movie is masterly directed by Clive barker, he really knows how to establish a rapport between the audience and the characters. I think there is a sequel missing for this one, Barker should have dedicated to the sequel for this movie instead of doing the boring Lord of illusions, that is one I think was a real garbage. But I also think that because of this and because of the lack of the sequel NBreed has become a dark cult classic of horror films.
+
+==============================================================================

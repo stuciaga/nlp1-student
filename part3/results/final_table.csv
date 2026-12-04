@@ -1,0 +1,9 @@
+system,IMDB test,Yelp (OOD),contrast k=3,neutral k=3,paraphrase orig.,paraphrase DIPPER,GPU min (test run),peak GPU GB
+embed-and-pool (P2),0.885 ± 0.004,0.843 ± 0.011,0.586 ± 0.023,0.878 ± 0.005,0.935 ± 0.031,0.882 ± 0.024,n/a,n/a
+LSTM (P2),0.904 ± 0.003,0.851 ± 0.021,0.634 ± 0.034,0.901 ± 0.008,0.937 ± 0.036,0.902 ± 0.014,n/a,n/a
+Qwen-0.5B 0-shot,0.918,0.952,0.859,0.911,0.910,0.900,3.1,1.4
+Qwen-0.5B few-shot (4/class),0.911 ± 0.010,n/a,n/a,n/a,n/a,n/a,19.9,3.8
+"Llama-1B 0-shot, wording 0",0.825,0.922,0.750,0.841,0.870,0.870,4.6,3.4
+"Llama-1B 0-shot, wording 1",0.898,0.948,0.872,0.909,0.925,0.905,4.5,3.4
+"LoRA r8, as supplied (labels cut off)",0.917,0.953,0.864,0.911,0.905,0.910,4.0,1.4
+"LoRA r8, fixed (Qwen-0.5B, fold 0)",0.949,0.962,0.909,0.943,0.960,0.955,3.9,1.4

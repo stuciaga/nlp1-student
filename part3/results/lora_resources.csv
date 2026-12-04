@@ -1,0 +1,6 @@
+tag,rank,alpha,target_modules,learning_rate,epochs,trainable_params,trainable_pct,train_seconds,train_peak_gpu_delta_gb,eval_accuracy_fold0_sub500_logits,eval_auroc,eval_median_threshold_acc
+r2,2,16,q+k+v+o,2e-4,1,270336,0.055,201,2.12,0.928,0.977,0.922
+r8,8,16,q+k+v+o,2e-4,1,1081344,0.218,200,2.12,0.920,0.973,0.924
+r64,64,16,q+k+v+o,2e-4,1,8650752,1.747,201,2.12,0.918,0.972,0.916
+lr5e5,8,16,q+k+v+o,5e-5,1,1081344,0.218,200,2.12,0.912,0.970,0.898
+qv,8,16,q+v,2e-4,1,540672,0.109,177,2.03,0.912,0.972,0.920

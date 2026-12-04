@@ -11,6 +11,8 @@ Naming (proposal, to agree with P):
   method (prompting): <0-shot|few-shot>[-k<demos per class>-<shuffled|grouped>][-chat][-T<temp>][-letter][-w<id>][-logits]
            frozen config = "0-shot" (word framing, wording 0, greedy, generate); letter framing is marked, word is the default.
   method (Part 2 baselines): "from-scratch" with model = embed-and-pool | lstm
+  setting also: paraphrase-original | paraphrase-dipper (P's 200-review fold-0 set, paired).
+  method (LoRA): lora-<adapter tag>, e.g. lora-r8 (model = qwen-0.5b-instruct-ft-lora).
   fold: CV fold, or the training fold for Part 2 models on non-CV settings; -1 = not applicable (prompting on test/OOD/stress).
   seed: --seed for prompting (demo draw / sampling); CV seed 0/3/5 for Part 2 models.
   gpu_minutes: wall-clock of the run (prompting); empty for Part 2 (not logged here).
@@ -23,9 +25,10 @@ import os
 import re
 from collections import defaultdict
 
-SKIP_DIRS = ("pilot", "smoke")
+SKIP_DIRS = ("pilot", "smoke", "lora_r8_cpu")  # lora_r8_cpu: CPU fallback, superseded by the GPU run (para_lora/lora_r8)
 P2_SEEDS = {0: 0, 1: 3, 2: 5}  # P2 csv "run" index -> CV seed
-P2_FILES = {"predictions_test.csv": "id-test", "p2_yelp.csv": "ood-yelp"}
+P2_FILES = {"predictions_test.csv": "id-test", "p2_yelp.csv": "ood-yelp",
+            "p2_originals_for_generation.csv": "paraphrase-original", "p2_paraphrases_for_generation.csv": "paraphrase-dipper"}
 P2_FILES.update({f"p2_stress_{kind}_k{k}.csv": f"stress-{kind}-k{k}" for kind in ("contrast", "neutral") for k in range(4)})
 
 
@@ -43,18 +46,24 @@ def setting_and_fold(name, subsample):
     name = str(name)
     if name.isdigit():
         return ("id-cv" + (f"-sub{subsample}" if subsample else "")), int(name)
+    sfx = f"-sub{subsample}" if subsample else ""
     if name == "test":
-        return "id-test", -1
+        return "id-test" + sfx, -1
     if name == "yelp":
-        return "ood-yelp", -1
+        return "ood-yelp" + sfx, -1
+    if name in ("originals_for_generation", "paraphrases_for_generation"):
+        # P's DIPPER set (fold 0 validation, 100 per class): originals are the paired control
+        return ("paraphrase-original" if name.startswith("originals") else "paraphrase-dipper"), 0
     m = re.fullmatch(r"stress_(contrast|neutral)_k(\d)", name)
     if m:
-        return f"stress-{m.group(1)}-k{m.group(2)}", -1
+        return f"stress-{m.group(1)}-k{m.group(2)}" + sfx, -1
     raise ValueError(f"unknown dataset name {name!r}")
 
 
 def method_name(a):
     m = a["instruction_type"]
+    if a["model_name"].endswith("lora"):
+        m = "lora-" + os.path.basename(a["adapter_path"].rstrip("/"))  # e.g. lora-r8 (P's tag)
     if m == "few-shot":
         m += f"-k{a['num_examples_per_class']}-{a['demo_order']}"
         if a.get("demo_format", "system") == "chat":
@@ -77,7 +86,7 @@ def prompting_rows(pred_root):
             continue
         s = json.load(open(sf))
         a = s["args"]
-        if a["model_name"].endswith("lora") or a.get("label_order", "negative,positive") != "negative,positive":
+        if a.get("label_order", "negative,positive") != "negative,positive":
             continue  # LoRA is P's; label-order runs would need their own setting name
         setting, fold = setting_and_fold(s["name"], a.get("subsample"))
         d = json.load(open(sf.replace(".stats.json", ".json")))

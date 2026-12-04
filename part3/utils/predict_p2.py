@@ -30,6 +30,9 @@ ap.add_argument("--results", default="part2/results/imdb")
 ap.add_argument("--batch_size", type=int, default=64)
 args = ap.parse_args()
 device = "cuda" if torch.cuda.is_available() else "cpu"
+# checkpoints were saved from a GPU; make torch.load work on CPU-only nodes (a no-op effect on GPU nodes)
+_torch_load = torch.load
+torch.load = lambda *a, **k: _torch_load(*a, **{"map_location": "cpu", **k})
 
 emb_model = PrunedEmbeddings(Path(args.results) / "embeddings")
 base_tok = part2.clslib.BasicTokenizer(

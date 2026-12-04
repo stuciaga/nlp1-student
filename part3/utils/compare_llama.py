@@ -1,4 +1,4 @@
-"""Paired bootstrap of Llama-1B (word framing, wording 0 and 1, 0-shot) against Qwen-0.5B and the
+"""Paired bootstrap of Llama-1B (word framing, wording 0 and 1, 0-shot) and LoRA r8 (generate runs) against Qwen-0.5B and the
 30 Part 2 models, on IMDB test, Yelp and the contrast / neutral k=3 sets (same reviews, ROPE +-1 point).
 P2 families: mean correctness over their 15 models (as in robustness_report.py), plus the per-model range on test.
 Run from repo root:  python part3/utils/compare_llama.py
@@ -16,7 +16,9 @@ SETS = [("IMDB test", "test", "predictions_test.csv"), ("Yelp", "yelp", "p2_yelp
         ("neutral k=3", "stress_neutral_k3", "p2_stress_neutral_k3.csv")]
 SYSTEMS = {"qwen": (P / "final/generate", "qwen-0.5b-instruct_0-shot_{}.json"),
            "llama-w0": (P / "llama1b/final/generate", "llama-1b-instruct_0-shot_{}.json"),
-           "llama-w1": (P / "llama1b_w1/final/generate", "llama-1b-instruct_0-shot_{}.json")}
+           "llama-w1": (P / "llama1b_w1/final/generate", "llama-1b-instruct_0-shot_{}.json"),
+           "lora-r8": (P / "para_lora/lora_r8/generate", "qwen-0.5b-instruct-ft-lora_0-shot_{}.json"),
+           "lora-fix": (P / "para_lora/lora_r8fix/generate", "qwen-0.5b-instruct-ft-lora_0-shot_{}.json")}
 
 
 def load(sysname, name):
@@ -59,6 +61,8 @@ for label, name, csv in SETS:
     fam = p2_ok(csv, gold)
     pairs = [("llama-w1", "qwen"), ("llama-w0", "qwen"), ("llama-w1", "llama-w0")]
     pairs += [("llama-w1", f) for f in fam] + [("llama-w0", f) for f in fam]
+    pairs += [("lora-r8", "qwen"), ("lora-r8", "llama-w1")] + [("lora-r8", f) for f in fam]
+    pairs += [("lora-fix", "lora-r8"), ("lora-fix", "qwen"), ("lora-fix", "llama-w1")] + [("lora-fix", f) for f in fam]
     for a, b in pairs:
         bv = ok[b] if b in ok else fam[b].mean(0)  # family-average correctness (paired, per review)
         r = paired(ok[a], bv, idx)
@@ -69,7 +73,7 @@ for label, name, csv in SETS:
 gold, _ = load("qwen", "test")
 n = len(gold)
 idx = rng.integers(0, n, size=(N_BOOT, n))
-w1 = (load("llama-w1", "test")[1] == gold).astype(float)
+w1 = (load("llama-w1", "test")[1] == gold).astype(float)  # per-model view below is for Llama w1
 for fam, arrs in p2_ok("predictions_test.csv", gold).items():
     res = [paired(w1, a, idx) for a in arrs]
     diffs = [r[0] for r in res]
